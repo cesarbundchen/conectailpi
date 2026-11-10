@@ -1,11 +1,15 @@
 // Portal da família — acesso público via token único de 32 caracteres
 // Usa o client ADMIN no servidor (nunca exposto ao navegador)
 import { createAdminSupabase } from '@/lib/supabase'
+import { notFound } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PortalPage({ params }: { params: { token: string } }) {
-  const token = params.token
+export default async function PortalPage({ params }: { params: Promise<{ token: string }> }) {
+  // Desligado por padrão: só responde quando PORTAL_FAMILIA_ATIVO=true na hospedagem.
+  // Ligar apenas depois do novo modelo de acesso (prazo, revogação e registro — migração 008).
+  if (process.env.PORTAL_FAMILIA_ATIVO !== 'true') notFound()
+  const { token } = await params
   if (!/^[a-f0-9]{32}$/.test(token)) return <Erro msg="Link inválido." />
 
   const sb = createAdminSupabase()

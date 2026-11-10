@@ -384,3 +384,18 @@ a.lista-item:hover { background: #F4F9FA; }
   .card { box-shadow: none; }
   body { background: #fff; }
 }
+
+/* Verificação de segurança (Cloudflare Turnstile) */
+.captcha { min-height: 65px; margin: 6px 0 14px; display: flex; justify-content: center; }
+
+/* Aviso de encerramento da sessão por inatividade */
+.aviso-inatividade {
+  position: fixed; z-index: 90; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(560px, calc(100% - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  background: var(--branco); color: var(--txt); border: 1px solid var(--brd);
+  border-left: 4px solid var(--laranja); border-radius: var(--raio-sm);
+  padding: 12px 14px; box-shadow: 0 10px 30px rgba(1, 67, 95, .18); font-size: 14px;
+}
+.aviso-inatividade .btn { margin-left: auto; }

@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase'
 import { todasPermissoes } from '@/lib/modulos'
+import { iguaisSeguro, verificarCaptcha, normalizarEmail, emailValido } from '@/lib/seguranca'
 
 // Rate limit simples em memória: 5 tentativas por IP a cada 15 min.
 // Suficiente para frear força bruta do convite no free tier (1 instância).
@@ -21,13 +22,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, erro: 'Muitas tentativas. Aguarde 15 minutos.' }, { status: 429 })
   }
   try {
-    const { convite, ilpi_nome, cnpj, telefone, admin_nome, email, senha } = await req.json()
+    const { convite, ilpi_nome, cnpj, telefone, admin_nome, senha, captchaToken, ...resto } = await req.json()
+    const email = normalizarEmail(resto.email)
 
-    // 1. Validar convite (comparação simples; secret nunca vai ao navegador)
-    if (!process.env.INVITE_SECRET || convite !== process.env.INVITE_SECRET) {
+    // 0. Verificação "não sou um robô" (quando TURNSTILE_SECRET_KEY está configurada)
+    if (!(await verificarCaptcha(captchaToken, ip))) {
+      return NextResponse.json({ ok: false, erro: 'Confirme a verificação de segurança e tente de novo.' }, { status: 400 })
+    }
+
+    // 1. Validar convite (comparação em tempo constante; o segredo nunca vai ao navegador)
+    if (!process.env.INVITE_SECRET || typeof convite !== 'string' || !iguaisSeguro(convite, process.env.INVITE_SECRET)) {
       return NextResponse.json({ ok: false, erro: 'Código de convite inválido.' }, { status: 403 })
     }
-    if (!ilpi_nome || !admin_nome || !email || !senha || senha.length < 8) {
+    if (!ilpi_nome || !admin_nome || !emailValido(email) || typeof senha !== 'string' || senha.length < 10) {
       return NextResponse.json({ ok: false, erro: 'Dados incompletos.' }, { status: 400 })
     }
 

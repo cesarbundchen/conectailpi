@@ -1,10 +1,10 @@
 // Relatórios personalizados — agrega dados por escopo e período
 // ?escopo=instituicao|residente|colaborador & id=... & de=YYYY-MM-DD & ate=YYYY-MM-DD
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('relatorios', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const p = req.nextUrl.searchParams
     const escopo = p.get('escopo') ?? 'instituicao'

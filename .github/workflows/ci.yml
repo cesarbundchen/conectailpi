@@ -1,0 +1,55 @@
+# Verificações em cada PR e em cada push na main:
+# segredos no código, dependências vulneráveis, testes, migrações e testes de segurança do banco, build.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: demo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Procurar segredos no código e no histórico
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dependências de produção sem falhas altas ou críticas
+        run: npm audit --omit=dev --audit-level=high
+      - name: Testes (unidade, rotas e segurança)
+        run: npx vitest run
+
+      - name: Migrações + testes de segurança do banco
+        env:
+          PGPASSWORD: postgres
+        run: |
+          P="psql -h localhost -U postgres -d demo -v ON_ERROR_STOP=1 -q"
+          $P -f supabase/tests/stub_supabase.sql
+          for f in supabase/migrations/*.sql; do $P -f "$f"; done
+          $P -f supabase/tests/007_seguranca.test.sql
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://exemplo.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: chave-de-exemplo
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run build

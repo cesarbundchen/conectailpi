@@ -1,5 +1,5 @@
 // Perfis de acesso configuráveis por instituição (nível 2 do RBAC)
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireUser, respOk, respErro, ErroUsuario } from '@/lib/api'
 import { exigir } from '@/lib/permissoes'
 import { todasPermissoes, PERFIS_MODELO } from '@/lib/modulos'
 
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (negado) return negado
   try {
     const b = await req.json()
-    if (!b.nome?.trim()) throw new Error('Dê um nome ao perfil')
+    if (!b.nome?.trim()) throw new ErroUsuario('Dê um nome ao perfil')
 
     // Só aceita permissões que existem no registro de módulos
     const validas = new Set(todasPermissoes())
@@ -61,12 +61,12 @@ export async function PATCH(req: Request) {
   if (negado) return negado
   try {
     const b = await req.json()
-    if (!b.id) throw new Error('Perfil não informado')
+    if (!b.id) throw new ErroUsuario('Perfil não informado')
 
     const { data: atual } = await ctx.sb.from('perfis_acesso')
       .select('protegido, nome').eq('id', b.id).eq('ilpi_id', ctx.ilpi_id).single()
-    if (!atual) throw new Error('Perfil não encontrado')
-    if (atual.protegido) throw new Error('O perfil de administrador é protegido e não pode ser alterado')
+    if (!atual) throw new ErroUsuario('Perfil não encontrado')
+    if (atual.protegido) throw new ErroUsuario('O perfil de administrador é protegido e não pode ser alterado')
 
     const validas = new Set(todasPermissoes())
     const patch: Record<string, unknown> = {}

@@ -24,7 +24,7 @@ function Kpi({ valor, rotulo, icone, cor, fundo }: { valor: number; rotulo: stri
 
 export default async function DashboardPage() {
   const { perfil, ilpi_id } = await getAuthenticatedUser()
-  const sb = createServerSupabase()
+  const sb = await createServerSupabase()
   const mes = new Date().getMonth() + 1
   const ano = new Date().getFullYear()
 

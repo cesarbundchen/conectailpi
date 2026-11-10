@@ -1,9 +1,9 @@
 // Passagem de plantão — kanban de pendências + fechamento de turno
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('plantao', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const [itens, passagens] = await Promise.all([
       ctx.sb.from('plantao_itens').select('*, residentes(nome)').eq('ilpi_id', ctx.ilpi_id)
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('plantao', 'incluir'); if ('erro' in ctx) return ctx.erro
   try {
     const b = await req.json()
     if (b.acao === 'fechar_turno') {
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('plantao', 'editar'); if ('erro' in ctx) return ctx.erro
   try {
     const { id, status } = await req.json()
     if (!id || !['Pendente', 'Em observação', 'Concluída'].includes(status)) return respErro('Dados inválidos', 400)

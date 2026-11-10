@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import MarcaAcesso from '@/components/layout/MarcaAcesso'
+import Captcha, { captchaAtivo } from '@/components/ui/Captcha'
 
 type F = Record<string, string>
 
@@ -11,6 +12,8 @@ export default function CadastroPage() {
   const [form, setForm] = useState<F>({})
   const [erro, setErro] = useState('')
   const [load, setLoad] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const [reiniciarCaptcha, setReiniciarCaptcha] = useState(0)
   const router = useRouter()
 
   const inp = (k: string) => ({ id: k, value: form[k] ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }) })
@@ -21,13 +24,14 @@ export default function CadastroPage() {
     if (!form.convite || !form.ilpi_nome || !form.admin_nome || !form.email || !form.senha) {
       setErro('Preencha todos os campos obrigatórios.'); return
     }
-    if ((form.senha ?? '').length < 8) { setErro('A senha precisa de pelo menos 8 caracteres.'); return }
+    if ((form.senha ?? '').length < 10) { setErro('A senha precisa de pelo menos 10 caracteres.'); return }
+    if (captchaAtivo && !captcha) { setErro('Confirme a verificação de segurança.'); return }
     setLoad(true)
     const r = await fetch('/api/cadastro', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, captchaToken: captcha || undefined }),
     })
     const j = await r.json()
-    if (!j.ok) { setErro(j.erro ?? 'Erro no cadastro.'); setLoad(false); return }
+    if (!j.ok) { setErro(j.erro ?? 'Erro no cadastro.'); setReiniciarCaptcha(n => n + 1); setLoad(false); return }
     router.push('/login?cadastro=ok')
   }
 
@@ -54,8 +58,9 @@ export default function CadastroPage() {
               </div>
               <div className="full"><label htmlFor="admin_nome">Nome completo <span className="req">*</span></label><input {...inp('admin_nome')} autoComplete="name" /></div>
               <div><label htmlFor="email">E-mail <span className="req">*</span></label><input type="email" {...inp('email')} autoComplete="email" /></div>
-              <div><label htmlFor="senha">Senha (mín. 8) <span className="req">*</span></label><input type="password" {...inp('senha')} autoComplete="new-password" /></div>
+              <div><label htmlFor="senha">Senha (mín. 10) <span className="req">*</span></label><input type="password" {...inp('senha')} autoComplete="new-password" /></div>
             </div>
+            <Captcha onToken={setCaptcha} reiniciar={reiniciarCaptcha} />
             {erro && <div className="alert alert-d" role="alert" style={{ marginTop: 14 }}>{erro}</div>}
             <button type="submit" className="btn btn-p btn-bloco" style={{ marginTop: 18 }} disabled={load}>
               {load ? 'Criando conta...' : 'Criar conta da ILPI'}

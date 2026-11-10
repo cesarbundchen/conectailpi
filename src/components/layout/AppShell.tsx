@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
+import SessaoInatividade from './SessaoInatividade'
 
 export default function AppShell({ ilpiNome, superAdmin, nomeUsuario, children }: {
   ilpiNome: string; superAdmin: boolean; nomeUsuario: string; children: ReactNode
@@ -27,6 +28,7 @@ export default function AppShell({ ilpiNome, superAdmin, nomeUsuario, children }
         <Topbar nomeUsuario={nomeUsuario} ilpiNome={ilpiNome} onMenu={() => setAberto(true)} />
         <main className="app-main">{children}</main>
       </div>
+      <SessaoInatividade />
     </div>
   )
 }

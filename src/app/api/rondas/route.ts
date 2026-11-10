@@ -1,11 +1,11 @@
 // Controle de rondas (noturnas/diurnas)
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 const SITUACOES = ['Dormindo', 'Acordada tranquila', 'Agitada', 'Necessitou atendimento']
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('cuidados', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const data = req.nextUrl.searchParams.get('data') ?? new Date().toISOString().split('T')[0]
     const [regs, res] = await Promise.all([
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('cuidados', 'incluir'); if ('erro' in ctx) return ctx.erro
   try {
     const { residente_id, situacao, observacao } = await req.json()
     if (!residente_id || !SITUACOES.includes(situacao)) return respErro('Situação inválida', 400)
