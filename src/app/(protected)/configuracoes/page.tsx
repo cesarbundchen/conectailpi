@@ -57,6 +57,12 @@ export default function ConfiguracoesPage() {
     if (j.ok) { toast(u.ativo ? 'Usuário desativado' : 'Usuário reativado', 'ok'); carregar() } else toast(j.erro, 'erro')
   }
 
+  async function desbloquear(u: D) {
+    const r = await fetch('/api/usuarios', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: u.id, desbloquear: true }) })
+    const j = await r.json()
+    if (j.ok) { toast(`${u.nome} pode entrar de novo`, 'ok'); carregar() } else toast(j.erro, 'erro')
+  }
+
   async function mudarPapel(u: D, papel: string) {
     const r = await fetch('/api/usuarios', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: u.id, papel }) })
     const j = await r.json()
@@ -109,9 +115,13 @@ export default function ConfiguracoesPage() {
                     </select>
                   ) : PAPEL_LABEL[u.papel]}
                 </td>
-                <td>{u.ativo ? <span className="badge bg-ativa">Ativo</span> : <span className="badge bg-inativa">Desativado</span>}</td>
+                <td>
+                  {u.ativo ? <span className="badge bg-ativa">Ativo</span> : <span className="badge bg-inativa">Desativado</span>}
+                  {u.bloqueado && <span className="badge bg-inativa" style={{ marginLeft: 6 }} title="Bloqueado após 3 tentativas de senha incorretas">Bloqueado</span>}
+                </td>
                 {souAdmin && (
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {u.bloqueado && u.ativo && <button className="btn btn-sm btn-s" style={{ marginRight: 6 }} onClick={() => desbloquear(u)}>Desbloquear</button>}
                     <button className={`btn btn-sm ${u.ativo ? 'btn-w' : 'btn-s'}`} onClick={() => alternarAtivo(u)}>
                       {u.ativo ? 'Desativar' : 'Reativar'}
                     </button>
@@ -130,7 +140,7 @@ export default function ConfiguracoesPage() {
         <div className="form-grid">
           <div className="full"><label>Nome completo <span className="req">*</span></label><input {...inp('nome', novo, setNovo)} /></div>
           <div><label>E-mail <span className="req">*</span></label><input type="email" {...inp('email', novo, setNovo)} /></div>
-          <div><label>Senha (mín. 8) <span className="req">*</span></label><input type="password" {...inp('senha', novo, setNovo)} /></div>
+          <div><label>Senha (mín. 10) <span className="req">*</span></label><input type="password" {...inp('senha', novo, setNovo)} /></div>
           <div><label>Papel</label>
             <select {...inp('papel', novo, setNovo)}>{PAPEIS.map(p => <option key={p} value={p}>{PAPEL_LABEL[p]}</option>)}</select>
           </div>

@@ -1,22 +1,25 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
 const URL  = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-export function createServerSupabase() {
-  const cookieStore = cookies()
+// Cliente com o token da usuária: a RLS do banco vale em todas as consultas
+export async function createServerSupabase() {
+  const cookieStore = await cookies()
   return createServerClient(URL, ANON, {
     cookies: {
-      get(name: string) { return cookieStore.get(name)?.value },
-      set(name: string, value: string, o: CookieOptions) { try { cookieStore.set({ name, value, ...o }) } catch {} },
-      remove(name: string, o: CookieOptions) { try { cookieStore.set({ name, value: '', ...o }) } catch {} },
+      getAll() { return cookieStore.getAll() },
+      setAll(lista) {
+        try { lista.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } catch {}
+      },
     },
   })
 }
 
-
+// Chave de serviço: ignora a RLS. Uso restrito à lista de ROTAS_COM_CHAVE_DE_SERVICO
+// (verificada pelo teste tests/seguranca.test.ts).
 export function createAdminSupabase() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY não configurada')

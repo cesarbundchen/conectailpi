@@ -1,11 +1,11 @@
 // Escalas de avaliação com pontuação calculada NO SERVIDOR
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 import { ESCALAS } from '@/lib/escalas'
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('avaliacoes', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const residente_id = req.nextUrl.searchParams.get('residente_id')
     let q = ctx.sb.from('avaliacoes').select('*, residentes(nome)').eq('ilpi_id', ctx.ilpi_id)
@@ -18,8 +18,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
-  if (!['admin', 'coordenador', 'tecnico'].includes(ctx.papel)) return respErro('Aplicação de escalas: técnico ou superior', 403)
+  const ctx = await requireAcesso('avaliacoes', 'incluir'); if ('erro' in ctx) return ctx.erro
   try {
     const { residente_id, escala, respostas } = await req.json()
     const def = ESCALAS[escala]

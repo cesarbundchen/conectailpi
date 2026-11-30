@@ -12,8 +12,9 @@ const sql = readdirSync(join(raiz, 'supabase/migrations')).sort()
 describe('Consistência estrutural (anti-regressão das auditorias)', () => {
   it('D3: toda tabela com ilpi_id entra na exportação (backup completo de verdade)', () => {
     const exportar = ler('src/app/api/exportar/route.ts')
-    const tabelas = [...sql.matchAll(/CREATE TABLE (\w+)([\s\S]*?)\);/g)]
-      .filter(([, nome, corpo]) => corpo.includes('ilpi_id') && nome !== 'perfis')
+    // O log de auditoria fica fora do esquema público; a equipe da plataforma o exporta sob pedido da ILPI
+    const tabelas = [...sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?([\w.]+)([\s\S]*?)\);/g)]
+      .filter(([, nome, corpo]) => corpo.includes('ilpi_id') && nome !== 'perfis' && nome !== 'auditoria.log_alteracao')
       .map(([, nome]) => nome)
     for (const t of tabelas) {
       expect(exportar, `Tabela "${t}" tem dados da ILPI mas está fora do /api/exportar — adicione em TABELAS ou TABELAS_SO_ILPI`)
@@ -29,8 +30,8 @@ describe('Consistência estrutural (anti-regressão das auditorias)', () => {
   })
 
   it('RLS: toda tabela criada tem ENABLE ROW LEVEL SECURITY', () => {
-    const criadas = [...sql.matchAll(/CREATE TABLE (\w+)/g)].map(m => m[1])
-    const comRls = new Set([...sql.matchAll(/ALTER TABLE (\w+)\s+ENABLE ROW LEVEL SECURITY/g)].map(m => m[1]))
+    const criadas = [...sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?([\w.]+)/g)].map(m => m[1])
+    const comRls = new Set([...sql.matchAll(/ALTER TABLE ([\w.]+)\s+ENABLE ROW LEVEL SECURITY/g)].map(m => m[1]))
     for (const t of criadas) expect(comRls.has(t), `Tabela "${t}" sem RLS`).toBe(true)
   })
 

@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 import { listarResidentes, salvarResidente, registrarSaida } from '@/lib/db'
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser()
+  const ctx = await requireAcesso('residentes', 'ver')
   if ('erro' in ctx) return ctx.erro
   try {
     const p = req.nextUrl.searchParams
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser()
+  const ctx = await requireAcesso('residentes', 'incluir')
   if ('erro' in ctx) return ctx.erro
   try {
     const body = await req.json()

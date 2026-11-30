@@ -13,7 +13,7 @@ function req(body: any, ip?: string) {
     headers: { get: () => ip ?? `10.0.0.${++seqIp}` },
   } as any
 }
-const bom = { convite: 'segredo-certo', ilpi_nome: 'Lar Teste', admin_nome: 'Ana', email: 'ana@teste.com', senha: '12345678' }
+const bom = { convite: 'segredo-certo', ilpi_nome: 'Lar Teste', admin_nome: 'Ana', email: 'ana@teste.com', senha: '1234567890' }
 
 describe('Cadastro de nova ILPI', () => {
   beforeEach(() => {

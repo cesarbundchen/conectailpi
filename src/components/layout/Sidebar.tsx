@@ -1,85 +1,73 @@
 'use client'
 // Menu lateral — presente em todas as páginas autenticadas
+// Em telas pequenas vira gaveta (aberta pelo botão de menu da barra superior)
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Icone, { type NomeIcone } from '@/components/ui/Icone'
+import { usePermissoes } from '@/lib/usePermissoes'
 
-const MENU = [
+// modulo: permissão "<modulo>:ver" (ou incluir) necessária para o item aparecer
+type Item = { href: string; icone: NomeIcone; label: string; modulo?: string; acao?: 'ver' | 'incluir' }
+
+const MENU: { grupo: string; itens: Item[] }[] = [
   { grupo: 'Principal', itens: [
-    { href: '/dashboard',   icone: '📊', label: 'Dashboard' },
-    { href: '/residentes',  icone: '👥', label: 'Residentes' },
-    { href: '/admissao',    icone: '📋', label: 'Nova admissão' },
+    { href: '/dashboard',   icone: 'painel',      label: 'Painel' },
+    { href: '/residentes',  icone: 'residentes',  label: 'Residentes', modulo: 'residentes' },
+    { href: '/admissao',    icone: 'admissao',    label: 'Nova admissão', modulo: 'residentes', acao: 'incluir' },
   ]},
   { grupo: 'Cuidado', itens: [
-    { href: '/registro', icone: '📝', label: 'Registro de cuidados' },
-    { href: '/medicamentos', icone: '💊', label: 'Medicamentos' },
-    { href: '/ocorrencias',  icone: '⚠️', label: 'Ocorrências' },
-    { href: '/atendimentos', icone: '🩺', label: 'Atendimentos' },
-    { href: '/restricoes',   icone: '🚫', label: 'Restrições' },
-    { href: '/plantao',      icone: '🗂️', label: 'Plantão' },
-    { href: '/cuidados',     icone: '💧', label: 'Cuidados diários' },
-    { href: '/dietas',       icone: '🍽️', label: 'Dietas' },
-    { href: '/avaliacoes',   icone: '📐', label: 'Avaliações' },
+    { href: '/registro',     icone: 'registro',     label: 'Registro de cuidados', modulo: 'registro' },
+    { href: '/medicamentos', icone: 'medicamentos', label: 'Medicamentos', modulo: 'medicamentos' },
+    { href: '/ocorrencias',  icone: 'ocorrencias',  label: 'Ocorrências', modulo: 'ocorrencias' },
+    { href: '/atendimentos', icone: 'atendimentos', label: 'Atendimentos', modulo: 'atendimentos' },
+    { href: '/restricoes',   icone: 'restricoes',   label: 'Restrições', modulo: 'restricoes' },
+    { href: '/plantao',      icone: 'plantao',      label: 'Plantão', modulo: 'plantao' },
+    { href: '/cuidados',     icone: 'cuidados',     label: 'Cuidados diários', modulo: 'cuidados' },
+    { href: '/dietas',       icone: 'dietas',       label: 'Dietas', modulo: 'nutricao' },
+    { href: '/avaliacoes',   icone: 'avaliacoes',   label: 'Avaliações', modulo: 'avaliacoes' },
   ]},
   { grupo: 'Gestão', itens: [
-    { href: '/financeiro',   icone: '💰', label: 'Financeiro' },
-    { href: '/documentos',   icone: '📂', label: 'Documentos' },
-    { href: '/responsaveis', icone: '👤', label: 'Responsáveis' },
-    { href: '/historico',    icone: '📜', label: 'Histórico' },
-    { href: '/relatorios',   icone: '📈', label: 'Relatórios' },
-    { href: '/dados',        icone: '🔄', label: 'Importar/Exportar' },
+    { href: '/financeiro',   icone: 'financeiro',   label: 'Financeiro', modulo: 'financeiro' },
+    { href: '/documentos',   icone: 'documentos',   label: 'Documentos', modulo: 'documentos' },
+    { href: '/responsaveis', icone: 'responsaveis', label: 'Responsáveis', modulo: 'responsaveis' },
+    { href: '/historico',    icone: 'historico',    label: 'Histórico', modulo: 'historico' },
+    { href: '/relatorios',   icone: 'relatorios',   label: 'Relatórios', modulo: 'relatorios' },
+    { href: '/dados',        icone: 'dados',        label: 'Importar/Exportar', modulo: 'dados' },
   ]},
   { grupo: 'Sistema', itens: [
-    { href: '/perfis',        icone: '🔐', label: 'Perfis de acesso' },
-    { href: '/configuracoes', icone: '⚙️', label: 'Configurações' },
+    { href: '/perfis',        icone: 'perfis',        label: 'Perfis de acesso', modulo: 'usuarios' },
+    { href: '/configuracoes', icone: 'configuracoes', label: 'Configurações', modulo: 'configuracoes' },
   ]},
 ]
 
-// Todos os módulos implementados (Sprints 1, 2 e 3 concluídos)
-const PENDENTES: string[] = []
-
-export default function Sidebar({ ilpiNome, superAdmin = false }: { ilpiNome: string; superAdmin?: boolean }) {
+export default function Sidebar({ ilpiNome, superAdmin = false, onNavegar }: {
+  ilpiNome: string; superAdmin?: boolean; onNavegar?: () => void
+}) {
   const pathname = usePathname()
+  const { pode, carregado } = usePermissoes()
+  // Até as permissões chegarem, mostra só o Painel (evita links que dariam "sem permissão")
+  const visivel = (i: Item) => !i.modulo || (carregado && pode(i.modulo, i.acao ?? 'ver'))
 
   return (
-    <nav style={{
-      width: 210, flexShrink: 0, background: '#fff', borderRight: '1px solid #E0DDD6',
-      display: 'flex', flexDirection: 'column', overflowY: 'auto', height: '100vh',
-      position: 'sticky', top: 0,
-    }}>
-      <div style={{ padding: '16px 16px 12px', borderBottom: '1px solid #E0DDD6' }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: '#185FA5' }}>🏥 ConectaILPI</div>
-        <div style={{ fontSize: 10, color: '#9C9B96', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {ilpiNome}
+    <nav className="sidebar" aria-label="Menu principal">
+      <div className="sidebar-head">
+        <img src="/logo-escuro.png" alt="ConectaILPI" className="sidebar-logo" />
+        <div className="sidebar-ilpi" title={ilpiNome}>
+          <Icone nome="casa" tamanho={16} style={{ color: '#8FD9D2', flexShrink: 0 }} />
+          <span>{ilpiNome}</span>
         </div>
       </div>
 
-      {MENU.map(g => (
+      {MENU.map(g => ({ ...g, itens: g.itens.filter(visivel) })).filter(g => g.itens.length > 0).map(g => (
         <div key={g.grupo}>
-          <div style={{
-            fontSize: 10, fontWeight: 600, color: '#9C9B96', letterSpacing: '.06em',
-            textTransform: 'uppercase', padding: '14px 16px 4px',
-          }}>{g.grupo}</div>
+          <div className="sidebar-grupo">{g.grupo}</div>
           {g.itens.map(item => {
-            const ativo = pathname.startsWith(item.href)
-            const pendente = PENDENTES.includes(item.href)
+            const ativo = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
-              <Link key={item.href} href={pendente ? '#' : item.href}
-                onClick={pendente ? e => e.preventDefault() : undefined}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px',
-                  fontSize: 12, textDecoration: 'none',
-                  color: pendente ? '#C7C5BC' : ativo ? '#0C447C' : '#6B6A65',
-                  background: ativo ? '#E6F1FB' : 'transparent',
-                  borderLeft: ativo ? '2px solid #185FA5' : '2px solid transparent',
-                  fontWeight: ativo ? 600 : 400,
-                  cursor: pendente ? 'default' : 'pointer',
-                }}>
-                <span style={{ fontSize: 14 }}>{item.icone}</span>
+              <Link key={item.href} href={item.href} onClick={onNavegar}
+                className={`sidebar-link${ativo ? ' on' : ''}`} aria-current={ativo ? 'page' : undefined}>
+                <Icone nome={item.icone} />
                 {item.label}
-                {pendente && <span style={{
-                  marginLeft: 'auto', fontSize: 8, background: '#F1EFE8',
-                  color: '#9C9B96', borderRadius: 99, padding: '1px 6px', fontWeight: 600,
-                }}>em breve</span>}
               </Link>
             )
           })}
@@ -87,20 +75,17 @@ export default function Sidebar({ ilpiNome, superAdmin = false }: { ilpiNome: st
       ))}
 
       {superAdmin && (
-        <Link href="/admin" style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', fontSize: 12,
-          textDecoration: 'none', color: pathname.startsWith('/admin') ? '#0C447C' : '#A32D2D',
-          background: pathname.startsWith('/admin') ? '#E6F1FB' : 'transparent',
-          borderLeft: pathname.startsWith('/admin') ? '2px solid #185FA5' : '2px solid transparent',
-          fontWeight: 600, marginTop: 8,
-        }}>
-          <span style={{ fontSize: 14 }}>🛠</span> Painel do operador
-        </Link>
+        <>
+          <div className="sidebar-grupo">Plataforma</div>
+          <Link href="/admin" onClick={onNavegar}
+            className={`sidebar-link admin${pathname.startsWith('/admin') ? ' on' : ''}`}>
+            <Icone nome="admin" />
+            Painel do operador
+          </Link>
+        </>
       )}
 
-      <div style={{ marginTop: 'auto', padding: 12, fontSize: 9, color: '#C7C5BC', textAlign: 'center' }}>
-        ConectaILPI · v2.1
-      </div>
+      <div className="sidebar-foot"><i aria-hidden="true" /> ConectaILPI · v3.0</div>
     </nav>
   )
 }

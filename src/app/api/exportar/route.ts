@@ -2,7 +2,7 @@
 // ?escopo=residente&residente_id=X  → prontuário completo de uma residente
 // ?escopo=ilpi                      → TODOS os dados da instituição
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 // Tabelas vinculadas a residentes (exportáveis nos dois escopos)
 const TABELAS = ['residentes', 'medicamentos', 'administracoes', 'ocorrencias',
@@ -12,8 +12,7 @@ const TABELAS = ['residentes', 'medicamentos', 'administracoes', 'ocorrencias',
 const TABELAS_SO_ILPI = ['plantoes', 'perfis_acesso', 'solicitacoes', 'acoes_criticas'] as const
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
-  if (!['admin', 'coordenador'].includes(ctx.papel)) return respErro('Exportação restrita a admin/coordenador', 403)
+  const ctx = await requireAcesso('dados', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const p = req.nextUrl.searchParams
     const escopo = p.get('escopo') ?? 'ilpi'

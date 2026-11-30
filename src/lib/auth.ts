@@ -2,7 +2,7 @@ import { createServerSupabase } from './supabase'
 import { redirect } from 'next/navigation'
 
 export async function getAuthenticatedUser() {
-  const sb = createServerSupabase()
+  const sb = await createServerSupabase()
   const { data: { user }, error } = await sb.auth.getUser()
   if (error || !user) redirect('/login')
 
@@ -22,7 +22,7 @@ export async function getAuthenticatedUser() {
 }
 
 export async function getUserFromRequest() {
-  const sb = createServerSupabase()
+  const sb = await createServerSupabase()
   const { data: { user }, error } = await sb.auth.getUser()
   if (error || !user) return null
 

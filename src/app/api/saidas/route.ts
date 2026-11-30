@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 import { registrarSaida } from '@/lib/db'
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser()
+  const ctx = await requireAcesso('residentes', 'editar')
   if ('erro' in ctx) return ctx.erro
   try {
     const body = await req.json()

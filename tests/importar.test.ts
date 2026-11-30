@@ -1,16 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fakeSB } from './mock-supabase'
+import { permissoesDoPapel } from '@/lib/permissoes-padrao'
 
 const ctxMock: any = {}
 vi.mock('@/lib/api', async (orig) => {
   const real: any = await orig()
-  return { ...real, requireUser: async () => ctxMock.valor }
+  return { ...real, requireUser: async () => ctxMock.valor,
+    requireAcesso: async (a: any, b: any) => real.verificarAcesso(ctxMock.valor, a, b) }
 })
 import { POST } from '@/app/api/importar/route'
 
 function req(body: any) { return { json: async () => body } as any }
 function ctx(papel = 'admin', resultados = {}) {
-  ctxMock.valor = { sb: fakeSB(resultados), user: { id: 'u1' }, ilpi_id: 'ilpi-1', papel }
+  ctxMock.valor = { sb: fakeSB(resultados), user: { id: 'u1' }, ilpi_id: 'ilpi-1', papel,
+    permissoes: permissoesDoPapel(papel), operador_dados: false, plataforma: null, perfil_nome: papel }
   return ctxMock.valor
 }
 

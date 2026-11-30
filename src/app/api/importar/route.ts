@@ -1,7 +1,7 @@
 // Importação em lote — recebe linhas já parseadas do CSV-modelo
 // Valida campo a campo e insere com ilpi_id forçado (nunca confia no arquivo)
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 const CAMPOS: Record<string, string[]> = {
   residentes:   ['nome', 'data_nascimento', 'cpf', 'quarto', 'leito', 'data_admissao', 'grau_dependencia', 'status', 'observacoes'],
@@ -12,8 +12,7 @@ const CAMPOS: Record<string, string[]> = {
 const STATUS_RES = ['Triagem', 'Ativa', 'Ausente', 'Inativa', 'Falecida']
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
-  if (!['admin', 'coordenador'].includes(ctx.papel)) return respErro('Importação restrita a admin/coordenador', 403)
+  const ctx = await requireAcesso('dados', 'incluir'); if ('erro' in ctx) return ctx.erro
   try {
     const { entidade, linhas } = await req.json()
     if (!CAMPOS[entidade]) return respErro('Entidade inválida', 400)

@@ -1,11 +1,15 @@
 // Portal da família — acesso público via token único de 32 caracteres
 // Usa o client ADMIN no servidor (nunca exposto ao navegador)
 import { createAdminSupabase } from '@/lib/supabase'
+import { notFound } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PortalPage({ params }: { params: { token: string } }) {
-  const token = params.token
+export default async function PortalPage({ params }: { params: Promise<{ token: string }> }) {
+  // Desligado por padrão: só responde quando PORTAL_FAMILIA_ATIVO=true na hospedagem.
+  // Ligar apenas depois do novo modelo de acesso (prazo, revogação e registro — migração 008).
+  if (process.env.PORTAL_FAMILIA_ATIVO !== 'true') notFound()
+  const { token } = await params
   if (!/^[a-f0-9]{32}$/.test(token)) return <Erro msg="Link inválido." />
 
   const sb = createAdminSupabase()
@@ -44,7 +48,7 @@ export default async function PortalPage({ params }: { params: { token: string }
 
       <Sec titulo="💊 Medicamentos em uso">
         {(meds.data ?? []).length === 0 ? <Vazio /> : (meds.data ?? []).map((m, i) => (
-          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid #F1EFE8' }}>
+          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--brd-soft)' }}>
             <strong style={{ fontSize: 13 }}>{m.nome_medicamento} {m.dosagem}</strong>
             <div style={{ marginTop: 3 }}>{(m.horarios ?? []).map((h: string) => <span key={h} className="badge bg-info" style={{ marginRight: 4 }}>{h}</span>)}</div>
           </div>
@@ -53,7 +57,7 @@ export default async function PortalPage({ params }: { params: { token: string }
 
       <Sec titulo="📋 Últimas atualizações">
         {(ocs.data ?? []).length === 0 ? <Vazio /> : (ocs.data ?? []).map((o, i) => (
-          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid #F1EFE8' }}>
+          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--brd-soft)' }}>
             <div style={{ display: 'flex', gap: 8, fontSize: 12 }}>
               <strong>{o.tipo_ocorrencia}</strong>
               <span style={{ marginLeft: 'auto', color: 'var(--txt3)', fontSize: 11 }}>{new Date(o.data_hora).toLocaleDateString('pt-BR')}</span>
@@ -66,7 +70,7 @@ export default async function PortalPage({ params }: { params: { token: string }
 
       <Sec titulo="🩺 Atendimentos recentes">
         {(ats.data ?? []).length === 0 ? <Vazio /> : (ats.data ?? []).map((a, i) => (
-          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid #F1EFE8', fontSize: 12 }}>
+          <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--brd-soft)', fontSize: 12 }}>
             <div style={{ display: 'flex', gap: 8 }}>
               <strong>{a.tipo_atendimento}</strong>
               <span style={{ marginLeft: 'auto', color: 'var(--txt3)', fontSize: 11 }}>{new Date(a.data_hora).toLocaleDateString('pt-BR')}</span>
@@ -94,7 +98,7 @@ export default async function PortalPage({ params }: { params: { token: string }
 
       <Sec titulo="📂 Documentos disponíveis">
         {(docs.data ?? []).length === 0 ? <Vazio /> : (docs.data ?? []).map((d, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid #F1EFE8', fontSize: 12 }}>
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid var(--brd-soft)', fontSize: 12 }}>
             <span>{d.nome}</span>
             {d.drive_url && <a href={d.drive_url} target="_blank" rel="noopener" className="btn btn-sm" style={{ marginLeft: 'auto' }}>Abrir ↗</a>}
           </div>

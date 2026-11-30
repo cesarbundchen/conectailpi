@@ -1,11 +1,11 @@
 // Dietas individualizadas (mapa de dietas da cozinha)
 import { NextRequest } from 'next/server'
-import { requireUser, respOk, respErro } from '@/lib/api'
+import { requireAcesso, respOk, respErro } from '@/lib/api'
 
 const TIPOS = ['Geral', 'Branda', 'Pastosa', 'Líquida', 'Enteral']
 
 export async function GET() {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
+  const ctx = await requireAcesso('nutricao', 'ver'); if ('erro' in ctx) return ctx.erro
   try {
     const [dietas, res] = await Promise.all([
       ctx.sb.from('dietas').select('*').eq('ilpi_id', ctx.ilpi_id).eq('status', 'Ativa'),
@@ -16,8 +16,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx = await requireUser(); if ('erro' in ctx) return ctx.erro
-  if (!['admin', 'coordenador', 'tecnico'].includes(ctx.papel)) return respErro('Prescrição de dieta: técnico ou superior', 403)
+  const ctx = await requireAcesso('nutricao', 'incluir'); if ('erro' in ctx) return ctx.erro
   try {
     const b = await req.json()
     if (!b.residente_id || !TIPOS.includes(b.tipo_dieta)) return respErro('Dados inválidos', 400)
